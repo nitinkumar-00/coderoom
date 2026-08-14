@@ -21,7 +21,6 @@ export default function JoinRoom() {
         if (data.success && data.room) {
           setRoomDetails(data.room);
           
-          // Check if session user already exists
           const savedSession = sessionStorage.getItem(`user_${roomId}`);
           if (savedSession) {
             const parsed = JSON.parse(savedSession);
@@ -85,43 +84,43 @@ export default function JoinRoom() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col justify-center items-center p-4">
-      <div className="max-w-md w-full bg-slate-800 border border-slate-700 rounded-xl shadow-xl p-6 sm:p-8">
-        <div className="flex items-center gap-2 mb-2">
-          <Code2 className="w-6 h-6 text-indigo-400" />
-          <h2 className="text-xl font-bold text-white">Join CodeRoom</h2>
+    <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex flex-col justify-center items-center p-4">
+      <div className="max-w-sm w-full bg-[#252526] border border-[#3c3c3c] rounded-lg p-6 shadow-xl">
+        <div className="flex items-center gap-2 mb-1">
+          <Code2 className="w-5 h-5 text-slate-300" />
+          <h2 className="text-base font-bold text-white">Join Workspace</h2>
         </div>
-        <p className="text-xs text-slate-400 mb-6">
-          You've been invited to a Code Room collaboration session.
+        <p className="text-xs text-slate-400 mb-5">
+          You've been invited to join a Code Room workspace session.
         </p>
 
         {loading ? (
-          <div className="py-8 text-center text-slate-400 text-sm">
+          <div className="py-6 text-center text-slate-400 text-xs">
             Verifying Room <span className="font-mono">{roomId}</span>...
           </div>
         ) : error ? (
-          <div className="space-y-4">
-            <div className="p-3 bg-red-950/60 border border-red-800 text-red-300 text-xs rounded flex items-center gap-2">
+          <div className="space-y-3">
+            <div className="p-2.5 bg-red-950/60 border border-red-800 text-red-300 text-xs rounded flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
             <button
               onClick={() => navigate('/')}
-              className="w-full py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium rounded transition-colors"
+              className="w-full py-2 bg-[#3c3c3c] hover:bg-[#474747] text-slate-200 text-xs font-medium rounded transition-colors"
             >
               Return to Home
             </button>
           </div>
         ) : (
-          <form onSubmit={handleJoin} className="space-y-4">
-            <div className="p-3 bg-slate-900 border border-slate-700 rounded-lg">
-              <div className="text-xs font-semibold text-slate-400">Room Name</div>
-              <div className="text-sm font-semibold text-slate-100 mt-0.5">{roomDetails?.name}</div>
-              <div className="text-xs font-mono text-indigo-400 mt-1">ID: {roomId}</div>
+          <form onSubmit={handleJoin} className="space-y-3.5">
+            <div className="p-2.5 bg-[#1e1e1e] border border-[#3c3c3c] rounded">
+              <div className="text-[11px] font-semibold text-slate-400">Room Name</div>
+              <div className="text-xs font-semibold text-slate-100 mt-0.5">{roomDetails?.name}</div>
+              <div className="text-[11px] font-mono text-slate-400 mt-0.5">ID: {roomId}</div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-slate-300 mb-1">
                 Your Name
               </label>
               <input
@@ -131,17 +130,17 @@ export default function JoinRoom() {
                 placeholder="Enter your name"
                 value={userName}
                 onChange={(e) => setUserName(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-sm px-3.5 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+                className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-3 py-2 rounded focus:outline-none focus:border-slate-500 transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={joining || !userName.trim()}
-              className="w-full flex items-center justify-center gap-2 mt-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm rounded-lg shadow transition-colors disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-1.5 mt-5 py-2 bg-[#007acc] hover:bg-[#0062a3] text-white font-medium text-xs rounded transition-colors disabled:opacity-50"
             >
               {joining ? (
-                <span>Joining Room...</span>
+                <span>Joining...</span>
               ) : (
                 <>
                   <LogIn className="w-4 h-4" />

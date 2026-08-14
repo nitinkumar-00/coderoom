@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Code2, ArrowLeft, PlusCircle } from 'lucide-react';
+import { Code2, ArrowLeft, Plus } from 'lucide-react';
 import { createRoomApi } from '../services/api';
 
 export default function CreateRoom() {
@@ -24,7 +24,6 @@ export default function CreateRoom() {
       const data = await createRoomApi(roomName.trim(), language, userName.trim());
 
       if (data.success && data.roomId) {
-        // Store user identity for room session
         sessionStorage.setItem(`user_${data.roomId}`, JSON.stringify({
           userId: data.userId,
           name: data.userName
@@ -43,52 +42,52 @@ export default function CreateRoom() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col justify-center items-center p-4">
-      <div className="max-w-md w-full bg-slate-800 border border-slate-700 rounded-xl shadow-xl p-6 sm:p-8">
+    <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex flex-col justify-center items-center p-4">
+      <div className="max-w-sm w-full bg-[#252526] border border-[#3c3c3c] rounded-lg p-6 shadow-xl">
         <button
           onClick={() => navigate('/')}
-          className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-200 mb-6 transition-colors"
+          className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-200 mb-4 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Home
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
         </button>
 
-        <div className="flex items-center gap-2 mb-2">
-          <Code2 className="w-6 h-6 text-indigo-400" />
-          <h2 className="text-xl font-bold text-white">Create a CodeRoom</h2>
+        <div className="flex items-center gap-2 mb-1">
+          <Code2 className="w-5 h-5 text-slate-300" />
+          <h2 className="text-base font-bold text-white">Create Workspace</h2>
         </div>
-        <p className="text-xs text-slate-400 mb-6">
-          Set up a new workspace and invite collaborators to code together in real-time.
+        <p className="text-xs text-slate-400 mb-5">
+          Setup a new coding room and invite your peers to collaborate.
         </p>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-950/60 border border-red-800 text-red-300 text-xs rounded">
+          <div className="mb-4 p-2.5 bg-red-950/60 border border-red-800 text-red-300 text-xs rounded">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-slate-300 mb-1">
               Room Name
             </label>
             <input
               type="text"
               required
-              placeholder="e.g. React Debugging Session"
+              placeholder="e.g. Collaborative Session"
               value={roomName}
               onChange={(e) => setRoomName(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-sm px-3.5 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+              className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-3 py-2 rounded focus:outline-none focus:border-slate-500 transition-colors"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-slate-300 mb-1">
               Programming Language
             </label>
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-sm px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
+              className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-2.5 py-2 rounded focus:outline-none focus:border-slate-500 cursor-pointer"
             >
               <option value="javascript">JavaScript</option>
               <option value="python">Python</option>
@@ -98,29 +97,29 @@ export default function CreateRoom() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-slate-300 mb-1">
               Your Name
             </label>
             <input
               type="text"
               required
-              placeholder="e.g. Nitin"
+              placeholder="e.g. Developer Name"
               value={userName}
               onChange={(e) => setUserName(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-sm px-3.5 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+              className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-3 py-2 rounded focus:outline-none focus:border-slate-500 transition-colors"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2 mt-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm rounded-lg shadow transition-colors disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-1.5 mt-5 py-2 bg-[#007acc] hover:bg-[#0062a3] text-white font-medium text-xs rounded transition-colors disabled:opacity-50"
           >
             {loading ? (
-              <span>Creating Room...</span>
+              <span>Creating...</span>
             ) : (
               <>
-                <PlusCircle className="w-4 h-4" />
+                <Plus className="w-4 h-4" />
                 <span>Create Room</span>
               </>
             )}

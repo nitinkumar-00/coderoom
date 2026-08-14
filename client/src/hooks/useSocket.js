@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getSocket, initSocket, disconnectSocket } from '../services/socket';
+import { getSocket, initSocket } from '../services/socket';
 
 export const useSocket = (roomId, userId, userName) => {
   const socketRef = useRef(null);
@@ -12,6 +12,12 @@ export const useSocket = (roomId, userId, userName) => {
   const [permission, setPermission] = useState('EDIT');
   const [toastMessage, setToastMessage] = useState(null);
   const [isRemoved, setIsRemoved] = useState(false);
+
+  // Execution Output state
+  const [output, setOutput] = useState(null);
+  const [isRunning, setIsRunning] = useState(false);
+  const [isConsoleOpen, setIsConsoleOpen] = useState(false);
+  const [ranBy, setRanBy] = useState(null);
 
   const showToast = (msg, type = 'info') => {
     setToastMessage({ msg, type, id: Date.now() });
@@ -55,7 +61,7 @@ export const useSocket = (roomId, userId, userName) => {
       }
     };
 
-    const onCodeUpdate = ({ code, updatedBy }) => {
+    const onCodeUpdate = ({ code }) => {
       setCurrentCode(code);
     };
 
@@ -94,6 +100,19 @@ export const useSocket = (roomId, userId, userName) => {
       showToast(message || 'You have been removed from this room', 'error');
     };
 
+    const onCodeRunning = ({ ranBy: runner }) => {
+      setIsRunning(true);
+      setIsConsoleOpen(true);
+      setRanBy(runner);
+    };
+
+    const onCodeExecuted = ({ ranBy: runner, result }) => {
+      setIsRunning(false);
+      setOutput(result);
+      setIsConsoleOpen(true);
+      setRanBy(runner);
+    };
+
     const onErrorEvent = ({ message }) => {
       showToast(message, 'error');
     };
@@ -114,6 +133,8 @@ export const useSocket = (roomId, userId, userName) => {
     socket.on('user-joined', onUserJoined);
     socket.on('user-left', onUserLeft);
     socket.on('member-removed', onMemberRemoved);
+    socket.on('code-running', onCodeRunning);
+    socket.on('code-executed', onCodeExecuted);
     socket.on('error-event', onErrorEvent);
     socket.on('permission-error', onPermissionError);
 
@@ -134,6 +155,8 @@ export const useSocket = (roomId, userId, userName) => {
       socket.off('user-joined', onUserJoined);
       socket.off('user-left', onUserLeft);
       socket.off('member-removed', onMemberRemoved);
+      socket.off('code-running', onCodeRunning);
+      socket.off('code-executed', onCodeExecuted);
       socket.off('error-event', onErrorEvent);
       socket.off('permission-error', onPermissionError);
       
@@ -179,6 +202,22 @@ export const useSocket = (roomId, userId, userName) => {
     }
   };
 
+  const emitRunCode = () => {
+    if (socketRef.current) {
+      setIsRunning(true);
+      setIsConsoleOpen(true);
+      socketRef.current.emit('run-code', { roomId, code: currentCode, language });
+    }
+  };
+
+  const clearOutput = () => {
+    setOutput(null);
+  };
+
+  const toggleConsole = () => {
+    setIsConsoleOpen(prev => !prev);
+  };
+
   return {
     socket: socketRef.current,
     isConnected,
@@ -190,12 +229,19 @@ export const useSocket = (roomId, userId, userName) => {
     permission,
     toastMessage,
     isRemoved,
+    output,
+    isRunning,
+    isConsoleOpen,
+    ranBy,
     showToast,
     emitCodeChange,
     emitClearCode,
     emitLanguageChange,
     emitPermissionChange,
     emitRemoveMember,
-    emitSendMessage
+    emitSendMessage,
+    emitRunCode,
+    clearOutput,
+    toggleConsole
   };
 };

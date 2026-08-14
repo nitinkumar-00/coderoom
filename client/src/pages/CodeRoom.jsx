@@ -16,7 +16,6 @@ export default function CodeRoom() {
   const [promptName, setPromptName] = useState('');
   const [nameError, setNameError] = useState('');
 
-  // Check stored session identity
   useEffect(() => {
     const saved = sessionStorage.getItem(`user_${roomId}`);
     if (saved) {
@@ -55,13 +54,20 @@ export default function CodeRoom() {
     permission,
     toastMessage,
     isRemoved,
+    output,
+    isRunning,
+    isConsoleOpen,
+    ranBy,
     showToast,
     emitCodeChange,
     emitClearCode,
     emitLanguageChange,
     emitPermissionChange,
     emitRemoveMember,
-    emitSendMessage
+    emitSendMessage,
+    emitRunCode,
+    clearOutput,
+    toggleConsole
   } = useSocket(roomId, userId, userName);
 
   const isOwner = roomState ? roomState.owner === userId : false;
@@ -81,12 +87,11 @@ export default function CodeRoom() {
     navigate('/');
   };
 
-  // 1. Prompt for name if missing
   if (!userInfo) {
     return (
-      <div className="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center p-4">
-        <div className="max-w-sm w-full bg-slate-800 border border-slate-700 rounded-xl p-6 shadow-xl">
-          <h2 className="text-lg font-bold text-white mb-2">Enter Workspace</h2>
+      <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex items-center justify-center p-4">
+        <div className="max-w-sm w-full bg-[#252526] border border-[#3c3c3c] rounded-lg p-6 shadow-xl">
+          <h2 className="text-base font-bold text-white mb-2">Enter Workspace</h2>
           <p className="text-xs text-slate-400 mb-4">
             Please enter your name to join Room <span className="font-mono text-indigo-400">{roomId}</span>
           </p>
@@ -105,11 +110,11 @@ export default function CodeRoom() {
               placeholder="Your Name"
               value={promptName}
               onChange={(e) => setPromptName(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-sm px-3.5 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-sm px-3.5 py-2 rounded focus:outline-none focus:border-slate-500"
             />
             <button
               type="submit"
-              className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm rounded-lg transition-colors"
+              className="w-full py-2 bg-[#007acc] hover:bg-[#0062a3] text-white font-medium text-xs rounded transition-colors"
             >
               Enter Workspace
             </button>
@@ -119,21 +124,20 @@ export default function CodeRoom() {
     );
   }
 
-  // 2. Kicked / Removed Screen
   if (isRemoved) {
     return (
-      <div className="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-slate-800 border border-slate-700 rounded-xl p-6 shadow-xl text-center space-y-4">
+      <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-[#252526] border border-[#3c3c3c] rounded-lg p-6 shadow-xl text-center space-y-4">
           <div className="w-12 h-12 rounded-full bg-red-950 border border-red-800 flex items-center justify-center mx-auto text-red-400">
             <AlertTriangle className="w-6 h-6" />
           </div>
-          <h2 className="text-lg font-bold text-white">Removed From Room</h2>
+          <h2 className="text-base font-bold text-white">Removed From Room</h2>
           <p className="text-xs text-slate-400">
             You have been removed from this room by the room owner.
           </p>
           <button
             onClick={() => navigate('/')}
-            className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg transition-colors"
+            className="px-6 py-2 bg-[#007acc] hover:bg-[#0062a3] text-white text-xs font-medium rounded transition-colors"
           >
             Return to Home
           </button>
@@ -143,14 +147,14 @@ export default function CodeRoom() {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-slate-900 text-slate-100 overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-[#1e1e1e] text-slate-100 overflow-hidden font-sans">
       {/* Toast Notification Banner */}
       {toastMessage && (
-        <div className={`fixed top-16 right-4 z-50 px-4 py-2.5 rounded-lg shadow-xl text-xs font-medium border flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200 ${
+        <div className={`fixed top-14 right-4 z-50 px-3.5 py-2 rounded shadow-xl text-xs font-medium border flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200 ${
           toastMessage.type === 'error' ? 'bg-red-950 border-red-800 text-red-200' :
           toastMessage.type === 'warning' ? 'bg-amber-950 border-amber-800 text-amber-200' :
           toastMessage.type === 'success' ? 'bg-emerald-950 border-emerald-800 text-emerald-200' :
-          'bg-slate-800 border-slate-700 text-slate-200'
+          'bg-[#252526] border-[#3c3c3c] text-slate-200'
         }`}>
           <span>{toastMessage.msg}</span>
         </div>
@@ -164,15 +168,17 @@ export default function CodeRoom() {
         onLanguageChange={emitLanguageChange}
         onClearCode={emitClearCode}
         onSaveCode={handleSaveCode}
+        onRunCode={emitRunCode}
         onLeave={handleLeave}
         permission={permission}
         isConnected={isConnected}
+        isRunning={isRunning}
       />
 
-      {/* Workspace Body Grid */}
+      {/* Workspace Main Area */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Sidebar: Members */}
-        <div className="w-64 flex-shrink-0 hidden md:block">
+        <div className="w-56 flex-shrink-0 hidden md:block">
           <Members
             members={members}
             currentUserId={userId}
@@ -182,18 +188,24 @@ export default function CodeRoom() {
           />
         </div>
 
-        {/* Center: Code Editor */}
-        <div className="flex-1 h-full min-w-0">
+        {/* Center: Code Editor + Output Console */}
+        <div className="flex-1 h-full min-w-0 flex flex-col">
           <CodeEditor
             code={currentCode}
             language={language}
             onChange={emitCodeChange}
             permission={permission}
+            output={output}
+            isRunning={isRunning}
+            isConsoleOpen={isConsoleOpen}
+            onToggleConsole={toggleConsole}
+            onClearConsole={clearOutput}
+            ranBy={ranBy}
           />
         </div>
 
         {/* Right Sidebar: Chat */}
-        <div className="w-80 flex-shrink-0 hidden lg:block">
+        <div className="w-72 flex-shrink-0 hidden lg:block">
           <Chat
             messages={messages}
             onSendMessage={emitSendMessage}

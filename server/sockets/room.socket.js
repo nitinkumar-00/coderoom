@@ -281,6 +281,32 @@ function setupSocketIO(io) {
       }
     });
 
+    // 8. RUN CODE
+    socket.on('run-code', async ({ roomId, code, language }) => {
+      try {
+        const userInfo = socketUserMap.get(socket.id);
+        if (!userInfo || userInfo.roomId !== roomId) return;
+
+        const { runCode } = require('../utils/codeRunner');
+        
+        // Broadcast running state
+        io.to(roomId).emit('code-running', { ranBy: userInfo.name });
+
+        const result = await runCode(code, language);
+
+        io.to(roomId).emit('code-executed', {
+          ranBy: userInfo.name,
+          result
+        });
+      } catch (err) {
+        console.error('Error in socket run-code:', err);
+        io.to(roomId).emit('code-executed', {
+          ranBy: 'System',
+          result: { stdout: '', stderr: 'Execution error: ' + err.message, executionTime: '0ms', error: true }
+        });
+      }
+    });
+
     // 8. LEAVE ROOM / DISCONNECT
     const handleUserLeave = async () => {
       const userInfo = socketUserMap.get(socket.id);

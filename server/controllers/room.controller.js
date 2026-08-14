@@ -175,6 +175,21 @@ const getMessages = async (req, res) => {
   }
 };
 
+const executeCode = async (req, res) => {
+  try {
+    const { code, language } = req.body;
+    const { runCode } = require('../utils/codeRunner');
+    const result = await runCode(code, language);
+    return res.json({ success: true, result });
+  } catch (error) {
+    console.error('Error in executeCode:', error);
+    return res.status(500).json({
+      error: 'Code execution failed',
+      result: { stdout: '', stderr: error.message, executionTime: '0ms', error: true }
+    });
+  }
+};
+
 module.exports = {
   createRoom,
   getRoom,
@@ -182,5 +197,6 @@ module.exports = {
   updateMemberPermission,
   removeMember,
   saveRoomState,
-  getMessages
+  getMessages,
+  executeCode
 };

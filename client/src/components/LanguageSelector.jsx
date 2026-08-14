@@ -15,18 +15,18 @@ export default function LanguageSelector({ language, onChange, disabled }) {
         value={language}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        className={`appearance-none bg-slate-800 text-slate-200 text-sm font-medium py-1.5 pl-3 pr-8 rounded border border-slate-700 focus:outline-none focus:border-slate-500 transition-colors ${
-          disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-slate-750'
+        className={`appearance-none bg-[#1e1e1e] text-slate-200 text-xs font-medium py-1 pl-2.5 pr-7 rounded border border-[#3c3c3c] focus:outline-none focus:border-slate-500 transition-colors ${
+          disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-[#2d2d2d]'
         }`}
       >
         {LANGUAGES.map((lang) => (
-          <option key={lang.id} value={lang.id} className="bg-slate-800 text-slate-200">
+          <option key={lang.id} value={lang.id} className="bg-[#1e1e1e] text-slate-200">
             {lang.label}
           </option>
         ))}
       </select>
-      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-        <ChevronDown className="w-4 h-4" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1.5 text-slate-400">
+        <ChevronDown className="w-3.5 h-3.5" />
       </div>
     </div>
   );

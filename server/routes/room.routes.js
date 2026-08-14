@@ -3,6 +3,7 @@ const router = express.Router();
 const roomController = require('../controllers/room.controller');
 
 router.post('/', roomController.createRoom);
+router.post('/run', roomController.executeCode);
 router.get('/:roomId', roomController.getRoom);
 router.put('/:roomId', roomController.saveRoomState);
 router.post('/:roomId/join', roomController.joinRoom);
