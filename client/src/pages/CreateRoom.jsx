@@ -1,32 +1,45 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Code2, ArrowLeft, Plus } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { createRoomApi } from '../services/api';
 
 export default function CreateRoom() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [roomName, setRoomName] = useState('');
   const [language, setLanguage] = useState('javascript');
-  const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate('/login?redirect=/create', { replace: true });
+    }
+  }, [user, authLoading, navigate]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!roomName.trim() || !userName.trim()) {
-      setError('Please fill in both Room Name and Your Name.');
+    if (!roomName.trim()) {
+      setError('Please fill in the Room Name.');
+      return;
+    }
+
+    if (!user) {
+      navigate('/login?redirect=/create', { replace: true });
       return;
     }
 
     try {
       setLoading(true);
       setError('');
-      const data = await createRoomApi(roomName.trim(), language, userName.trim());
+      const activeUserId = user.id || user.userId;
+      const data = await createRoomApi(roomName.trim(), language, user.name, activeUserId);
 
       if (data.success && data.roomId) {
         sessionStorage.setItem(`user_${data.roomId}`, JSON.stringify({
-          userId: data.userId,
-          name: data.userName
+          userId: activeUserId,
+          name: user.name
         }));
 
         navigate(`/room/${data.roomId}`);
@@ -41,8 +54,16 @@ export default function CreateRoom() {
     }
   };
 
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex items-center justify-center p-4">
+        <div className="text-xs text-slate-400">Verifying authentication...</div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex flex-col justify-center items-center p-4">
+    <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex flex-col justify-center items-center p-4 select-none">
       <div className="max-w-sm w-full bg-[#252526] border border-[#3c3c3c] rounded-lg p-6 shadow-xl">
         <button
           onClick={() => navigate('/')}
@@ -51,12 +72,9 @@ export default function CreateRoom() {
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
         </button>
 
-        <div className="flex items-center gap-2 mb-1">
-          <Code2 className="w-5 h-5 text-slate-300" />
-          <h2 className="text-base font-bold text-white">Create Workspace</h2>
-        </div>
+        <h2 className="text-base font-bold text-white mb-1">Create Workspace</h2>
         <p className="text-xs text-slate-400 mb-5">
-          Setup a new coding room and invite your peers to collaborate.
+          Creating room as <span className="font-semibold text-emerald-400">{user.name}</span>
         </p>
 
         {error && (
@@ -73,10 +91,11 @@ export default function CreateRoom() {
             <input
               type="text"
               required
-              placeholder="e.g. Collaborative Session"
+              autoFocus
+              placeholder="e.g. Collaborative Workspace"
               value={roomName}
               onChange={(e) => setRoomName(e.target.value)}
-              className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-3 py-2 rounded focus:outline-none focus:border-slate-500 transition-colors"
+              className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-3 py-2 rounded focus:outline-none focus:border-emerald-500 transition-colors"
             />
           </div>
 
@@ -87,7 +106,7 @@ export default function CreateRoom() {
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-2.5 py-2 rounded focus:outline-none focus:border-slate-500 cursor-pointer"
+              className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-2.5 py-2 rounded focus:outline-none focus:border-emerald-500 cursor-pointer"
             >
               <option value="javascript">JavaScript</option>
               <option value="python">Python</option>
@@ -96,24 +115,10 @@ export default function CreateRoom() {
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Your Name
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Developer Name"
-              value={userName}
-              onChange={(e) => setUserName(e.target.value)}
-              className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-3 py-2 rounded focus:outline-none focus:border-slate-500 transition-colors"
-            />
-          </div>
-
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center gap-1.5 mt-5 py-2 bg-[#007acc] hover:bg-[#0062a3] text-white font-medium text-xs rounded transition-colors disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-1.5 mt-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded transition-colors disabled:opacity-50"
           >
             {loading ? (
               <span>Creating...</span>

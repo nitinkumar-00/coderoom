@@ -27,7 +27,10 @@ export const useSocket = (roomId, userId, userName) => {
   };
 
   useEffect(() => {
-    if (!roomId || !userId || !userName) return;
+    if (!roomId || !userId || !userName) {
+      setIsConnected(false);
+      return;
+    }
 
     const socket = initSocket();
     socketRef.current = socket;

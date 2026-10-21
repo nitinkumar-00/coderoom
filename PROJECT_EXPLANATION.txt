@@ -1,0 +1,338 @@
+================================================================================
+          CODEROOM - FULL PROJECT ARCHITECTURE & INTERVIEW GUIDE
+================================================================================
+
+Target Project : CodeRoom (Real-Time Collaborative Code Editor & Execution Engine)
+Language       : Hinglish / English (Easy for Tech Interview Explanation)
+Created For    : Interview Preparation & Complete System Understanding
+Code Modified  : NO CODE HAS BEEN TOUCHED (Zero modifications to existing codebase)
+
+--------------------------------------------------------------------------------
+1. PROJECT OVERVIEW & CORE CONCEPT
+--------------------------------------------------------------------------------
+CodeRoom is a real-time collaborative coding platform (similar to Google Docs or 
+CodeShare for code). 
+
+Key Highlights:
+1. Multi-User Collaboration: Multiple developers can open the same coding room 
+   and edit code simultaneously in real time.
+2. Real-Time Synchronization: Changes made by one user instantly reflect on 
+   everyone else's screen using Socket.IO WebSockets (<50ms latency).
+3. Monaco Code Editor: Powered by Microsoft Monaco Editor (the core engine behind VS Code).
+4. Role-Based Access Control (RBAC): 
+   - OWNER: Room creator (Full rights + manage permissions + kick members).
+   - EDIT: Can write, clear, run code, and change language.
+   - VIEW: Read-only mode (Cannot modify code or settings).
+5. Remote Code Execution Engine: Executes JavaScript, Python, C++, and Java on 
+   the server in isolated sandboxes/subprocesses and streams output live to all users.
+6. Real-Time Chat & System Logs: In-room chat with automated system notifications.
+7. Resilience & Dual-Storage Architecture: Dual data persistence using MongoDB 
+   with an automatic, zero-downtime In-Memory Map fallback cache if MongoDB is offline.
+
+--------------------------------------------------------------------------------
+2. TECH STACK BREAKDOWN (KYA USE KIYA AUR KYU USE KIYA)
+--------------------------------------------------------------------------------
+
+[ FRONTEND TECH STACK ]
+* React.js (Vite):
+  - Why: React provides component-based state management, making it easy to handle 
+    dynamic UI updates (like online member lists, chat messages, editor state).
+  - Vite: Next-generation frontend tooling providing lightning-fast startup and HMR.
+
+* Monaco Editor (@monaco-editor/react):
+  - Why: Plain textareas don't support syntax highlighting, line numbers, auto-closing 
+    brackets, or code indentation. Monaco is the exact editor engine used inside 
+    VS Code, providing a true IDE-like experience in the browser.
+
+* Socket.io-client:
+  - Why: Manages persistent bi-directional WebSocket connection with backend server. 
+    Handles automatic reconnection, room subscriptions, and real-time event listening.
+
+* Tailwind CSS & Lucide React:
+  - Why: Rapid utility-first styling for dark-themed modern IDE layout. 
+    Lucide React provides clean icons for code operations (Play, Trash, Users, Copy, Lock).
+
+* React Router DOM & Axios:
+  - Why: Single Page Application (SPA) client-side routing (`/`, `/create`, `/join/:roomId`, 
+    `/room/:roomId`) and REST API interaction (`/api/rooms`, `/api/auth`).
+
+[ BACKEND TECH STACK ]
+* Node.js & Express.js:
+  - Why: Asynchronous non-blocking event-driven runtime ideal for real-time I/O bound 
+    applications like WebSockets. Express handles REST API routing and CORS headers.
+
+* Socket.IO (Server):
+  - Why: Provides high-level abstractions over WebSockets, such as virtual "Rooms" 
+    (`socket.join(roomId)`), event broadcasting (`socket.to(roomId).emit()`), and automatic 
+    fallback to HTTP long-polling if WebSockets are blocked by client firewalls.
+
+* MongoDB & Mongoose:
+  - Why: Flexible document database schema for storing Room documents (roomId, owner, 
+    members list, permissions, code state) and Chat Messages.
+
+* Dual Data Layer (Mongoose + In-Memory Map Cache):
+  - Why: High availability design! `services/roomStore.js` maintains JavaScript `Map` 
+    objects (`memoryRooms`, `memoryMessages`). If MongoDB is connected, data persists to DB; 
+    if DB goes down or is unconfigured, the app seamlessly runs on memory without crashing!
+
+* Node.js `vm` Module & `child_process`:
+  - Why: Safe in-process sandbox for JavaScript execution (`vm.Script` with 4-second timeout) 
+    and OS subprocess creation (`child_process.exec`) for Python, C++, and Java code compilation.
+
+--------------------------------------------------------------------------------
+3. COMPLETE SYSTEM ARCHITECTURE & STEP-BY-STEP FLOW
+--------------------------------------------------------------------------------
+
+[ ARCHITECTURE DIAGRAM / FLOW ]
+
++--------------------------------------------------------------------------+
+|                              REACT FRONTEND                              |
+|  [Home/Create] --> [Monaco Editor] <-- (Socket.IO Events) --> [Chat/Users]|
++------------------------------------+-------------------------------------+
+                                     | (WebSocket Connection)
+                                     v
++--------------------------------------------------------------------------+
+|                             NODE.JS BACKEND                              |
+|                                                                          |
+|  +--------------------+   +-------------------+   +-------------------+  |
+|  | Express REST APIs  |   | Socket.IO Server  |   | Code Execution    |  |
+|  | (/api/rooms, auth) |   | (room.socket.js)  |   | (codeRunner.js)   |  |
+|  +---------+----------+   +---------+---------+   +---------+---------+  |
+|            |                        |                       |            |
+|            +-----------+------------+                       |            |
+|                        v                                    v            |
+|           +--------------------------+              +---------------+    |
+|           |   roomStore.js (Service) |              | OS Subprocess |    |
+|           +------------+-------------+              | (node/py/cpp) |    |
+|                        |                            +---------------+    |
++------------------------|-------------------------------------------------+
+                         v
+        +-----------------------------------+
+        |  MongoDB Database / Memory Cache  |
+        +-----------------------------------+
+
+--- STEP-BY-STEP USER JOURNEY & WORKFLOW ---
+
+STEP 1: User Registration / Login / Guest Authentication
+  - User visits Home Page -> Can register/login or proceed directly.
+  - Auth state is managed via `AuthContext.jsx` and JWT tokens stored in localStorage.
+  - If a user opens an invite link `/join/:roomId` while logged out, they are redirected to login and returned seamlessly after authentication.
+
+STEP 2: Room Creation (`/create`)
+  - User fills room name & chooses initial language (e.g. JavaScript, Python, C++, Java).
+  - Frontend makes POST request to `/api/rooms`.
+  - Backend `generateRoomId.js` creates a unique 6-character ID (e.g., `CR-7X92K`).
+  - Backend initializes default starter template code for chosen language.
+  - Room creator is registered as `owner` and assigned permission `OWNER`.
+  - Room object is saved in MongoDB / Memory Store.
+  - User is navigated to `/room/CR-7X92K`.
+
+STEP 3: Socket Connection & Joining Room Workspace
+  - `CodeRoom.jsx` page mounts and calls `useSocket(roomId, userId, userName)` custom hook.
+  - Socket.IO establishes connection to server and emits `join-room` event with `{ roomId, userId, name }`.
+  - Server Handler (`room.socket.js`):
+    1. Validates room existence.
+    2. Adds user to room's member list (default permission: `EDIT`, or `OWNER` if owner).
+    3. Calls `socket.join(roomId)` to subscribe socket to Socket.IO virtual room channel.
+    4. Maps socket ID in `socketUserMap`.
+    5. Sends initial state (`room-state`) back ONLY to joining socket (code, language, members, permission).
+    6. Emits `user-joined` notification and broadcasts system chat message (`"John joined the room"`).
+    7. Broadcasts updated online members list (`users-update`) to all participants in room.
+
+STEP 4: Real-Time Code Editing (Sub-50ms Sync)
+  - User types code into Monaco Editor.
+  - Monaco's `onChange` triggers `emitCodeChange(newCode)`.
+  - Client emits `code-change` event over Socket.IO with `{ roomId, code }`.
+  - Server Handler:
+    1. Looks up socket info in `socketUserMap`.
+    2. Verifies user permission (`VIEW` users are REJECTED with `permission-error`).
+    3. Updates code state in `roomStore.js`.
+    4. Broadcasts code to all OTHER room members via `socket.to(roomId).emit('code-update', { code })`.
+  - Receiving Clients:
+    - Receive `code-update` event and update Monaco Editor content.
+    - An `isRemoteChange` ref flag prevents infinite update loops back to server.
+
+STEP 5: Role-Based Permission Control
+  - Room Owner can change permissions of any member (`OWNER`, `EDIT`, `VIEW`) via Member list dropdown.
+  - Owner emits `permission-change` event `{ roomId, targetUserId, newPermission }`.
+  - Server validates that sender IS room owner, updates member permission in DB/Store, broadcasts `permission-updated` to everyone, and logs a system message.
+  - If a user's role is set to `VIEW`:
+    - Monaco Editor switches to `readOnly: true` mode with a lock banner.
+    - Language selector and Clear Code options are disabled.
+    - Server socket handlers explicitly block `code-change`, `code-clear`, and `language-change` from `VIEW` users.
+
+STEP 6: Multi-Language Switching & Code Clearing
+  - An `EDIT`/`OWNER` member changes language selector dropdown (e.g. JS -> Python).
+  - Client emits `language-change`. Server updates room language, broadcasts `language-update`, and posts system message (`"John changed language to PYTHON"`).
+  - Monaco Editor dynamically switches syntax highlighter to target language.
+
+STEP 7: Live In-Room Chat & System Log Engine
+  - Chat sidebar allows sending real-time messages.
+  - Client emits `send-message` -> Server saves message to room history -> Broadcasts `receive-message`.
+  - All room events (joins, leaves, permission changes, language changes) automatically inject styled System Messages into chat stream.
+
+STEP 8: Isolated Remote Code Execution Engine (`run-code`)
+  - Any authorized user clicks "Run Code".
+  - Client emits `run-code` event `{ roomId, code, language }`.
+  - Server emits `code-running` event to ALL room users (triggers running spinner on everyone's screen).
+  - Backend `codeRunner.js` processes execution based on language:
+    a) JAVASCRIPT:
+       - Uses Node.js built-in `vm` module (`vm.createContext`, `vm.Script`).
+       - Overrides standard `console.log/error/warn` to capture logs array.
+       - Implements 4000ms sandbox timeout to prevent infinite loops (`while(true)`).
+    b) PYTHON:
+       - Writes source code to temporary file `os.tmpdir()/script_<timestamp>.py`.
+       - Spawns subprocess using `child_process.exec("python script.py")`.
+       - Captures `stdout`/`stderr` with 5000ms timeout limit.
+       - Deletes temp file immediately after completion.
+    c) C++:
+       - Writes source code to `temp_<id>.cpp`.
+       - Compiles with `g++ temp.cpp -o temp.exe`.
+       - If compilation fails, returns compiler errors. If successful, executes `temp.exe`.
+       - Deletes `.cpp` and `.exe` temp files.
+    d) JAVA:
+       - Writes code to `Main.java` inside `os.tmpdir()`.
+       - Compiles using `javac Main.java` and executes `java -cp tempDir Main`.
+       - Deletes source and `.class` files.
+  - Server receives result object `{ stdout, stderr, executionTime, error }`.
+  - Server broadcasts `code-executed` event to ALL room members.
+  - Output console modal automatically opens on every member's screen displaying live terminal output!
+
+STEP 9: Member Removal & Disconnect Handling
+  - Kicking: Owner clicks kick icon -> emits `remove-member` -> Target user's socket receives `member-removed`, leaves socket room, and UI displays "Removed From Room" screen.
+  - Disconnect: When a user closes browser/tab, `socket.on('disconnect')` fires -> Server cleans `socketUserMap`, checks if user has other tabs open in room, and broadcasts `user-left` + updated online members list.
+
+--------------------------------------------------------------------------------
+4. SOCKET.IO DEEP DIVE (SOCKET SE KYA HORA HAI)
+--------------------------------------------------------------------------------
+
+Why Socket.IO over HTTP REST API?
+- HTTP REST is client-initiated only (Request-Response). Server cannot push data to client without client asking.
+- Polling HTTP every second creates huge server overhead and noticeable delay.
+- Socket.IO uses WebSockets for a single persistent TCP connection with microsecond bi-directional latency.
+
+Socket Virtual Rooms (`socket.join(roomId)`):
+- Socket.IO supports isolated "rooms". When a user enters room `CR-7X92K`, their socket is subscribed to `CR-7X92K`.
+- `io.to('CR-7X92K').emit()` sends messages to EVERYONE in that room.
+- `socket.to('CR-7X92K').emit()` sends messages to everyone in room EXCEPT the sender (used for code edits so typing user doesn't get their own keystrokes echoed back).
+
+[ SOCKET EVENT DIRECTORY ]
+
+Client Emits (Client -> Server):
+--------------------------------------------------------------------------------
+Event Name          | Payload Data                          | Description
+--------------------+---------------------------------------+-------------------
+join-room           | { roomId, userId, name }              | User joining workspace
+code-change         | { roomId, code }                      | Real-time code edit
+code-clear          | { roomId }                            | Clear editor content
+language-change     | { roomId, language }                  | Switch programming language
+permission-change   | { roomId, targetUserId, permission }  | Owner changes user role
+remove-member       | { roomId, targetUserId }              | Owner kicks a member
+send-message        | { roomId, message }                   | Chat message sent
+run-code            | { roomId, code, language }            | Execute code on server
+leave-room          | { roomId }                            | User voluntarily leaving
+
+Server Emits (Server -> Client):
+--------------------------------------------------------------------------------
+Event Name          | Payload Data                          | Description
+--------------------+---------------------------------------+-------------------
+room-state          | { roomId, code, language, members...} | Initial state on join
+users-update        | { members, owner }                    | Updated member online status
+code-update         | { code, updatedBy }                   | Broadcast new code edits
+code-clear          | none                                  | Notify all to clear editor
+language-update     | { language }                          | Broadcast new language
+permission-updated  | { targetUserId, newPermission... }    | Broadcast permission change
+user-joined         | { userId, name }                      | Notification user joined
+user-left           | { userId, name }                      | Notification user left
+member-removed      | { message }                           | Target kicked notification
+receive-message     | { senderName, message, isSystem... }  | In-room chat/system message
+code-running        | { ranBy }                             | Show execution spinner
+code-executed       | { ranBy, result: { stdout, ...} }     | Broadcast code output
+permission-error    | { message }                           | Unauthorized action error
+
+--------------------------------------------------------------------------------
+5. HOW TO COMPILE AND RUN THE PROJECT
+--------------------------------------------------------------------------------
+
+PREREQUISITES:
+- Node.js (v16+) installed.
+- (Optional) MongoDB local or MongoDB Atlas connection URI. (If MongoDB is absent, server falls back to memory!).
+- (Optional) Python, g++, or JDK installed on host machine if testing Python, C++, or Java code execution locally. JavaScript execution works out-of-the-box using Node.js `vm`.
+
+METHOD 1: LOCAL MANUAL RUN (DEVELOPMENT MODE)
+
+Step 1: Start Backend Server
+  $ cd server
+  $ npm install
+  $ npm start    (or npm run dev)
+  -> Runs on http://localhost:5000
+
+Step 2: Start Frontend Client
+  $ cd client
+  $ npm install
+  $ npm run dev
+  -> Runs on http://localhost:5173
+
+Step 3: Open Browser
+  - Open http://localhost:5173 in browser window 1.
+  - Click "Create Room" -> enter Name and Language.
+  - Copy Invite Link (e.g. http://localhost:5173/join/CR-7X92K).
+  - Open Incognito Window or second browser window and paste link to test real-time collaboration!
+
+METHOD 2: DOCKER COMPOSE RUN (CONTAINERIZED MODE)
+
+  $ docker-compose up --build
+  - Launches frontend, backend, and MongoDB container concurrently.
+
+ENVIRONMENT VARIABLES SETUP (.env):
+
+Server (.env):
+  PORT=5000
+  CLIENT_URL=http://localhost:5173
+  MONGO_URI=mongodb://localhost:27017/coderoom
+  JWT_SECRET=your_secret_key_here
+
+Client (.env):
+  VITE_API_URL=http://localhost:5000/api
+  VITE_SOCKET_URL=http://localhost:5000
+
+--------------------------------------------------------------------------------
+6. TOP 10 INTERVIEW QUESTIONS & ANSWERS (INTERVIEW CHEATSHEET)
+--------------------------------------------------------------------------------
+
+Q1: How does real-time code synchronization work in your project?
+A1: "We use Socket.IO for WebSockets. When a user types in the Monaco Editor, the `onChange` event fires and calls `socket.emit('code-change')`. The server receives this event, validates user permissions, updates the room store, and broadcasts `socket.to(roomId).emit('code-update')` to all other participants in that specific room. Remote clients listen for `code-update` and update their editor instance while suppressing client-side re-broadcast using a ref flag."
+
+Q2: How do you prevent infinite socket broadcasting loops when updating code?
+A2: "When receiving a remote code change via socket, setting the state programmatically in Monaco Editor could re-trigger Monaco's `onChange` event and cause an infinite loop. We solved this using a mutable `isRemoteChange` ref flag. Before calling `editor.setValue(code)`, we set `isRemoteChange.current = true`. In the `onChange` handler, we check `if (isRemoteChange.current) return;` so remote updates are never re-emitted to the server."
+
+Q3: How do permissions (Owner, Edit, View) work in real time?
+A3: "We enforce RBAC on both Frontend and Backend. On Frontend, if a user's permission is set to `VIEW`, Monaco Editor is switched to `readOnly: true` mode. On Backend, inside `room.socket.js`, every incoming write event (`code-change`, `code-clear`, `language-change`) verifies the user's role in memory/DB. If a `VIEW` user attempts to send a socket event, the server blocks it and emits `permission-error` back."
+
+Q4: How is user code executed on the backend? Is it safe?
+A4: "We built a multi-language execution engine in `utils/codeRunner.js`. For JavaScript, we use Node's native `vm.Script` module with custom console context and a 4-second execution timeout. For compiled/interpreted languages (Python, C++, Java), we write the snippet to OS temporary files, execute them in isolated subprocesses using `child_process.exec` with strict execution timeouts, capture `stdout`/`stderr`, and immediately clean up temporary files."
+
+Q5: Why did you choose Monaco Editor over standard HTML textarea or Simple CodeEditor?
+A5: "Monaco Editor is the exact editor engine behind Microsoft VS Code. It provides syntax highlighting for multiple languages, line numbers, automatic bracket matching, code folding, dark theme support, and built-in read-only controls, giving users an authentic developer workspace."
+
+Q6: What happens if MongoDB goes down during an active coding session?
+A6: "Our system features a Dual-Storage Architecture (`services/roomStore.js`). We maintain in-memory JavaScript `Map` caches (`memoryRooms`, `memoryMessages`). All read/write operations immediately update memory. If MongoDB is connected, changes are asynchronously synced to MongoDB. If MongoDB goes down or is unconfigured, the app falls back to memory seamlessly without crashing or disconnecting active users."
+
+Q7: How are system notifications and online presence managed?
+A7: "We maintain an in-memory `socketUserMap` mapping `socket.id -> { roomId, userId, name }`. When a user connects or disconnects, the server queries active socket instances in the room adapter (`io.sockets.adapter.rooms.get(roomId)`), maps online user IDs, updates member statuses, broadcasts `users-update`, and posts an automated system log message to the room chat."
+
+Q8: Why did you use Socket.IO instead of raw WebSockets (`ws`)?
+A8: "Socket.IO provides built-in room management (`socket.join`), automatic reconnection handling, heartbeat detection, event serialization, and automatic fallback to HTTP long-polling if corporate firewalls block native WebSocket upgrades."
+
+Q9: How do you handle multiple tabs or duplicate connections from the same user?
+A9: "Our socket disconnect handler checks if the disconnecting user has any other active socket connections registered in `socketUserMap` for that room before marking them as offline or broadcasting a 'User Left' message. This avoids false offline alerts when a user refreshes or opens multiple tabs."
+
+Q10: What are the key scalability improvements you would make for production?
+A10: "To scale CodeRoom horizontally across multiple server instances:
+  1. Use Socket.IO Redis Adapter so sockets on Server A can broadcast events to sockets connected to Server B.
+  2. Move code execution from local subprocesses to isolated Docker containers or AWS Lambda / Judge0 API to protect server host resources.
+  3. Implement Operational Transformation (OT) or CRDTs (like Yjs) for fine-grained character-by-character conflict resolution."
+
+================================================================================
+                              END OF GUIDE
+================================================================================

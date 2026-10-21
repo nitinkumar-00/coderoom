@@ -1,17 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Code2, LogIn, AlertCircle } from 'lucide-react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { LogIn, UserPlus, AlertCircle, Code2 } from 'lucide-react';
 import { getRoomApi, joinRoomApi } from '../services/api';
 
 export default function JoinRoom() {
   const { roomId } = useParams();
   const navigate = useNavigate();
-  const [userName, setUserName] = useState('');
+  const { user, loading: authLoading } = useAuth();
+  
   const [roomDetails, setRoomDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState('');
 
+  // Fetch room details
   useEffect(() => {
     const fetchRoom = async () => {
       try {
@@ -20,14 +23,6 @@ export default function JoinRoom() {
         const data = await getRoomApi(roomId);
         if (data.success && data.room) {
           setRoomDetails(data.room);
-          
-          const savedSession = sessionStorage.getItem(`user_${roomId}`);
-          if (savedSession) {
-            const parsed = JSON.parse(savedSession);
-            if (parsed.name) {
-              setUserName(parsed.name);
-            }
-          }
         } else {
           setError('Room not found or link is invalid.');
         }
@@ -44,10 +39,10 @@ export default function JoinRoom() {
     }
   }, [roomId]);
 
-  const handleJoin = async (e) => {
-    e.preventDefault();
-    if (!userName.trim()) {
-      setError('Please enter your name to join.');
+  // Auto-join if user is authenticated
+  const handleJoin = async () => {
+    if (!user) {
+      navigate(`/login?redirect=/join/${roomId}`, { replace: true });
       return;
     }
 
@@ -55,20 +50,13 @@ export default function JoinRoom() {
       setJoining(true);
       setError('');
       
-      const savedSession = sessionStorage.getItem(`user_${roomId}`);
-      let existingUserId = null;
-      if (savedSession) {
-        try {
-          existingUserId = JSON.parse(savedSession).userId;
-        } catch (e) {}
-      }
-
-      const data = await joinRoomApi(roomId, userName.trim(), existingUserId);
+      const userId = user.id || user.userId;
+      const data = await joinRoomApi(roomId, user.name, userId);
 
       if (data.success && data.roomId) {
-        sessionStorage.setItem(`user_${roomId}`, JSON.stringify({
-          userId: data.userId,
-          name: data.userName
+        sessionStorage.setItem(`user_${data.roomId}`, JSON.stringify({
+          userId: data.userId || userId,
+          name: user.name
         }));
 
         navigate(`/room/${data.roomId}`);
@@ -83,15 +71,55 @@ export default function JoinRoom() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex flex-col justify-center items-center p-4">
-      <div className="max-w-sm w-full bg-[#252526] border border-[#3c3c3c] rounded-lg p-6 shadow-xl">
-        <div className="flex items-center gap-2 mb-1">
-          <Code2 className="w-5 h-5 text-slate-300" />
-          <h2 className="text-base font-bold text-white">Join Workspace</h2>
+  // If user is unauthenticated, show compulsory Login / Signup Gate
+  if (!authLoading && !user) {
+    return (
+      <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex flex-col justify-center items-center p-4 select-none">
+        <div className="max-w-sm w-full bg-[#252526] border border-[#3c3c3c] rounded-lg p-6 shadow-xl text-center space-y-4">
+          <div className="flex justify-center text-emerald-400">
+            <Code2 className="w-8 h-8" />
+          </div>
+          <h2 className="text-base font-bold text-white">Login Required</h2>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            You were invited to Code Room <span className="font-mono text-emerald-400">{roomId}</span>. Please log in or sign up to join the workspace.
+          </p>
+
+          <div className="space-y-2 pt-2">
+            <Link
+              to={`/login?redirect=/join/${roomId}`}
+              className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded transition-colors"
+            >
+              <LogIn className="w-4 h-4" />
+              <span>Log In to Join Room</span>
+            </Link>
+
+            <Link
+              to={`/signup?redirect=/join/${roomId}`}
+              className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-[#1e1e1e] border border-[#3c3c3c] hover:bg-[#2d2d2d] text-slate-200 font-semibold text-xs rounded transition-colors"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>Sign Up New Account</span>
+            </Link>
+          </div>
         </div>
+      </div>
+    );
+  }
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex items-center justify-center p-4">
+        <div className="text-xs text-slate-400">Verifying session...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#1e1e1e] text-slate-100 flex flex-col justify-center items-center p-4 select-none">
+      <div className="max-w-sm w-full bg-[#252526] border border-[#3c3c3c] rounded-lg p-6 shadow-xl">
+        <h2 className="text-base font-bold text-white mb-1">Join Workspace</h2>
         <p className="text-xs text-slate-400 mb-5">
-          You've been invited to join a Code Room workspace session.
+          Joining as <span className="font-semibold text-emerald-400">{user.name}</span>
         </p>
 
         {loading ? (
@@ -112,43 +140,28 @@ export default function JoinRoom() {
             </button>
           </div>
         ) : (
-          <form onSubmit={handleJoin} className="space-y-3.5">
-            <div className="p-2.5 bg-[#1e1e1e] border border-[#3c3c3c] rounded">
+          <div className="space-y-4">
+            <div className="p-3 bg-[#1e1e1e] border border-[#3c3c3c] rounded">
               <div className="text-[11px] font-semibold text-slate-400">Room Name</div>
               <div className="text-xs font-semibold text-slate-100 mt-0.5">{roomDetails?.name}</div>
-              <div className="text-[11px] font-mono text-slate-400 mt-0.5">ID: {roomId}</div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Your Name
-              </label>
-              <input
-                type="text"
-                required
-                autoFocus
-                placeholder="Enter your name"
-                value={userName}
-                onChange={(e) => setUserName(e.target.value)}
-                className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-3 py-2 rounded focus:outline-none focus:border-slate-500 transition-colors"
-              />
+              <div className="text-[11px] font-mono text-emerald-400 mt-0.5">ID: {roomId}</div>
             </div>
 
             <button
-              type="submit"
-              disabled={joining || !userName.trim()}
-              className="w-full flex items-center justify-center gap-1.5 mt-5 py-2 bg-[#007acc] hover:bg-[#0062a3] text-white font-medium text-xs rounded transition-colors disabled:opacity-50"
+              onClick={handleJoin}
+              disabled={joining}
+              className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded transition-colors disabled:opacity-50"
             >
               {joining ? (
-                <span>Joining...</span>
+                <span>Entering Room...</span>
               ) : (
                 <>
                   <LogIn className="w-4 h-4" />
-                  <span>Join Room</span>
+                  <span>Enter Code Room</span>
                 </>
               )}
             </button>
-          </form>
+          </div>
         )}
       </div>
     </div>

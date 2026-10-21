@@ -8,6 +8,7 @@ dotenv.config();
 
 const { connectDB } = require('./config/db');
 const roomRoutes = require('./routes/room.routes');
+const authRoutes = require('./routes/auth.routes');
 const { setupSocketIO } = require('./sockets/room.socket');
 
 const app = express();
@@ -25,6 +26,7 @@ app.use(cors({
 app.use(express.json());
 
 // Setup API Routes
+app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
 
 // Health check endpoint

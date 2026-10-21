@@ -9,8 +9,34 @@ const api = axios.create({
   }
 });
 
-export const createRoomApi = async (name, language, userName) => {
-  const response = await api.post('/rooms', { name, language, userName });
+// Interceptor to attach Authorization header
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('coderoom_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+}, (error) => Promise.reject(error));
+
+// Auth APIs
+export const signupApi = async (name, email, password) => {
+  const response = await api.post('/auth/signup', { name, email, password });
+  return response.data;
+};
+
+export const loginApi = async (email, password) => {
+  const response = await api.post('/auth/login', { email, password });
+  return response.data;
+};
+
+export const getMeApi = async () => {
+  const response = await api.get('/auth/me');
+  return response.data;
+};
+
+// Room APIs
+export const createRoomApi = async (name, language, userName, userId) => {
+  const response = await api.post('/rooms', { name, language, userName, userId });
   return response.data;
 };
 

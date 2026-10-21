@@ -15,53 +15,53 @@ export default function InviteModal({ roomId, isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-slate-800 border border-slate-700 rounded-lg shadow-xl max-w-md w-full p-6 text-slate-100 animate-in fade-in zoom-in duration-150">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-700">
-          <div className="flex items-center gap-2 font-semibold text-lg text-slate-100">
-            <Link2 className="w-5 h-5 text-indigo-400" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 select-none">
+      <div className="bg-[#252526] border border-[#3c3c3c] rounded-lg shadow-xl max-w-md w-full p-5 text-slate-100 animate-in fade-in zoom-in duration-150 font-sans">
+        <div className="flex items-center justify-between pb-3 border-b border-[#3c3c3c]">
+          <div className="flex items-center gap-2 font-semibold text-sm text-slate-100">
+            <Link2 className="w-4 h-4 text-emerald-400" />
             <span>Invite Friend</span>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-200 p-1 rounded-md transition-colors"
+            className="text-slate-400 hover:text-slate-200 p-1 rounded transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="mt-4 space-y-4">
-          <p className="text-sm text-slate-300">
-            Share this invite link with your friends to collaborate in real-time in this room:
+        <div className="mt-4 space-y-3">
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Share this invite link with your peers to collaborate in real-time in this room:
           </p>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-1">
-              Room ID: <span className="text-slate-200 font-mono">{roomId}</span>
+            <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+              Room ID: <span className="text-emerald-400 font-mono">{roomId}</span>
             </label>
             <div className="flex items-center gap-2 mt-1">
               <input
                 type="text"
                 readOnly
                 value={joinUrl}
-                className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-sm font-mono px-3 py-2 rounded focus:outline-none"
+                className="w-full bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs font-mono px-3 py-2 rounded focus:outline-none"
               />
               <button
                 onClick={handleCopy}
-                className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded transition-colors whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                   copied
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                    ? 'bg-emerald-700 text-white'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
                 }`}
               >
                 {copied ? (
                   <>
-                    <Check className="w-4 h-4" />
+                    <Check className="w-3.5 h-3.5" />
                     <span>Copied!</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-4 h-4" />
+                    <Copy className="w-3.5 h-3.5" />
                     <span>Copy Link</span>
                   </>
                 )}
@@ -70,10 +70,10 @@ export default function InviteModal({ roomId, isOpen, onClose }) {
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end">
+        <div className="mt-5 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-sm font-medium bg-slate-700 hover:bg-slate-600 text-slate-200 rounded transition-colors"
+            className="px-4 py-1.5 text-xs font-medium bg-[#3c3c3c] hover:bg-[#474747] text-slate-200 rounded transition-colors"
           >
             Close
           </button>

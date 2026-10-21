@@ -329,33 +329,14 @@ function setupSocketIO(io) {
       }
 
       if (!stillConnectedInRoom) {
-        // If owner left, transfer ownership to next available member if any
-        if (room.owner === userId) {
-          const remainingMembers = room.members.filter(m => m.userId !== userId);
-          if (remainingMembers.length > 0) {
-            const newOwner = remainingMembers[0];
-            room.owner = newOwner.userId;
-            await roomStore.updateMemberPermission(roomId, newOwner.userId, 'OWNER');
-
-            const transferMsg = await roomStore.saveMessage({
-              roomId,
-              senderId: 'system',
-              senderName: 'System',
-              message: `${name} (Owner) left. Ownership transferred to ${newOwner.name}.`,
-              isSystem: true
-            });
-            io.to(roomId).emit('receive-message', transferMsg);
-          }
-        } else {
-          const sysMsg = await roomStore.saveMessage({
-            roomId,
-            senderId: 'system',
-            senderName: 'System',
-            message: `${name} left the room.`,
-            isSystem: true
-          });
-          io.to(roomId).emit('receive-message', sysMsg);
-        }
+        const sysMsg = await roomStore.saveMessage({
+          roomId,
+          senderId: 'system',
+          senderName: 'System',
+          message: room.owner === userId ? `${name} (Owner) left the room.` : `${name} left the room.`,
+          isSystem: true
+        });
+        io.to(roomId).emit('receive-message', sysMsg);
 
         socket.to(roomId).emit('user-left', { userId, name });
         await broadcastRoomUsers(roomId);

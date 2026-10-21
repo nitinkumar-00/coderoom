@@ -3,13 +3,13 @@ const { generateRoomId } = require('../utils/generateRoomId');
 
 const createRoom = async (req, res) => {
   try {
-    const { name, language, userName } = req.body;
+    const { name, language, userName, userId: bodyUserId } = req.body;
     if (!name || !userName) {
       return res.status(400).json({ error: 'Room name and creator name are required' });
     }
 
     const roomId = generateRoomId();
-    const userId = 'usr_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+    const userId = bodyUserId || ('usr_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5));
 
     const room = await roomStore.createRoom({
       roomId,

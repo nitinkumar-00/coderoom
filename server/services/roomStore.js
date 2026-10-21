@@ -106,10 +106,11 @@ const addMember = async (roomId, { userId, name }) => {
 
   const existingMember = room.members.find(m => m.userId === userId);
   if (!existingMember) {
+    const permission = (room.owner === userId) ? 'OWNER' : 'EDIT';
     const newMember = {
       userId,
       name,
-      permission: room.owner === userId ? 'OWNER' : 'EDIT'
+      permission
     };
     room.members.push(newMember);
     memoryRooms.set(roomId, room);

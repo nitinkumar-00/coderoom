@@ -29,7 +29,7 @@ export default function Chat({ messages, onSendMessage, currentUserId }) {
           <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
           <span>Room Chat</span>
         </div>
-        <span className="text-[10px] text-slate-400 font-mono">Live</span>
+        <span className="text-[10px] text-emerald-400 font-mono">Live</span>
       </div>
 
       {/* Messages List */}
@@ -65,7 +65,7 @@ export default function Chat({ messages, onSendMessage, currentUserId }) {
                 <div
                   className={`max-w-[88%] px-2.5 py-1.5 rounded text-xs leading-relaxed break-words ${
                     isMe
-                      ? 'bg-[#007acc] text-white rounded-br-none'
+                      ? 'bg-emerald-700 text-white rounded-br-none'
                       : 'bg-[#1e1e1e] text-slate-200 border border-[#3c3c3c] rounded-bl-none'
                   }`}
                 >
@@ -85,14 +85,14 @@ export default function Chat({ messages, onSendMessage, currentUserId }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Send a message..."
-          className="flex-1 bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-2.5 py-1.5 rounded focus:outline-none focus:border-slate-500 transition-colors"
+          className="flex-1 bg-[#1e1e1e] border border-[#3c3c3c] text-slate-200 text-xs px-2.5 py-1.5 rounded focus:outline-none focus:border-emerald-500 transition-colors"
         />
         <button
           type="submit"
           disabled={!text.trim()}
           className={`p-1.5 rounded transition-colors ${
             text.trim()
-              ? 'bg-[#007acc] hover:bg-[#0062a3] text-white'
+              ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
               : 'bg-[#1e1e1e] text-slate-600 cursor-not-allowed border border-[#3c3c3c]'
           }`}
         >
